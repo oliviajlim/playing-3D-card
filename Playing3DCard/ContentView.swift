@@ -13,6 +13,7 @@ struct ContentView: View {
     @State private var rotationY: Float = 0
     @State private var rotationX: Float = 0
 
+    let sizeMultiplier: CGFloat = 5
 
     var body: some View {
         RealityView { content in
@@ -25,6 +26,23 @@ struct ContentView: View {
 
             card.name = "card"
             content.add(card)
+
+            let textMesh = MeshResource.generateText(
+                "Olivia",
+                extrusionDepth: 0.002,
+                font: .systemFont(ofSize: 0.03),
+                containerFrame: .zero,
+                alignment: .center,
+                lineBreakMode: .byWordWrapping
+            )
+
+            let textEntity = ModelEntity(
+                mesh: textMesh,
+                materials: [SimpleMaterial(color: .black, isMetallic: true)]
+            )
+
+            textEntity.position = [0, 0, 0.01] // slightly in front of the card
+            card.addChild(textEntity)
         } update: { content in
             guard let card = content.entities.first(where: { $0.name == "card" }) else {
                 return
@@ -40,17 +58,17 @@ struct ContentView: View {
                 axis: [1, 0 ,0]
             )
 
-            card.transform.rotation = x * y
+            card.transform.rotation = y * x
         }
         .gesture(
             DragGesture()
                 .onChanged { value in
                     // rotationY = horizontal drag / sensitivity
                     rotationY = Float(value.translation.width / 12)
-                    rotationX = Float(value.translation.width / 12)
+                    rotationX = Float(value.translation.height / 12)
                 }
         )
-        .frame(width: 520, height: 820)
+        .frame(width: 220 * sizeMultiplier, height: 338 * sizeMultiplier)
     }
 }
 
