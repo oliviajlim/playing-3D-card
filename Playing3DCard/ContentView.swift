@@ -10,17 +10,19 @@ import SwiftUI
 import SwiftData
 
 struct ContentView: View {
-    @State private var rotationY: Float = 0
-    @State private var rotationX: Float = 0
+
+    @State private var dragRotation = simd_quatf(ix: 0, iy: 0, iz: 0, r: 1)
+    @State private var dragStart = simd_quatf(ix: 0, iy: 0, iz: 0, r: 1)
 
     let sizeMultiplier: CGFloat = 5
 
     var body: some View {
         RealityView { content in
             let card = ModelEntity(
-                mesh: .generateBox(size: [0.22, 0.32, 0.012]),
+                mesh: .generateBox(size: 0.22),
                 materials: [
-                    SimpleMaterial(color: .white, roughness: 0.35, isMetallic: true)
+                    
+                    SimpleMaterial(color: .white, roughness: 0.9, isMetallic: true)
                 ]
             )
 
@@ -47,46 +49,36 @@ struct ContentView: View {
             guard let card = content.entities.first(where: { $0.name == "card" }) else {
                 return
             }
-
-            let y = simd_quatf(
-                angle: rotationY,
-                axis: [0, 1 ,0]
-            )
-
-            let x = simd_quatf(
-                angle: rotationX,
-                axis: [1, 0 ,0]
-            )
-
-            card.transform.rotation = y * x
+            card.transform.rotation = dragRotation
         }
         .gesture(
             DragGesture()
                 .onChanged { value in
-                    // rotationY = horizontal drag / sensitivity
-                    rotationY = Float(value.translation.width / 12)
-                    rotationX = Float(value.translation.height / 12)
+                    
+                    let horizontalDrag = Float(value.translation.width)
+                    let verticalDrag = Float(value.translation.height)
+                    let distance = sqrt(horizontalDrag * horizontalDrag + verticalDrag * verticalDrag)
+                    
+                    guard distance > 0.001 else {
+                        dragRotation = dragStart
+                        return
+                    }
+                    // x, y, z rotation
+                    let axis = simd_normalize(SIMD3<Float>(verticalDrag, horizontalDrag, 0))
+                    // rotation = drag / sensitivity
+                    let angle = distance / 12
+                    
+                    dragRotation = simd_quatf(angle: angle, axis: axis) * dragStart
+                    
+                    
+                    
+        
+                }
+                .onEnded { _ in
+                    dragStart = dragRotation
                 }
         )
         .frame(width: 220 * sizeMultiplier, height: 338 * sizeMultiplier)
-    }
-}
-
-
-struct Card3DView: View {
-    var body: some View {
-        RealityView { content in
-            let card = ModelEntity(
-                mesh: .generateBox(size: [0.22, 0.32, 0.012]),
-                materials: [
-                    SimpleMaterial(color: .white, roughness: 0.35, isMetallic: true)
-                ]
-            )
-
-            card.name = "profile-card"
-            content.add(card)
-        }
-        .frame(width: 320, height: 420)
     }
 }
 
